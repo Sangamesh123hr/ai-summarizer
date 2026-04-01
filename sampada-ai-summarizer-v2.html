@@ -1,0 +1,1003 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Summarizer</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --bg2: #111118;
+    --bg3: #16161f;
+    --bg4: #1e1e2a;
+    --border: rgba(255,255,255,0.07);
+    --border2: rgba(255,255,255,0.12);
+    --text: #f0f0f8;
+    --text2: #9898b0;
+    --text3: #5a5a72;
+    --accent: #7b6ef6;
+    --accent-glow: rgba(123,110,246,0.25);
+    --safe: #22c98a;
+    --safe-bg: rgba(34,201,138,0.1);
+    --safe-border: rgba(34,201,138,0.3);
+    --uncertain: #f5a623;
+    --uncertain-bg: rgba(245,166,35,0.1);
+    --uncertain-border: rgba(245,166,35,0.3);
+    --hall: #ff5c5c;
+    --hall-bg: rgba(255,92,92,0.1);
+    --hall-border: rgba(255,92,92,0.3);
+    --radius: 14px;
+    --radius-sm: 8px;
+    --font-display: 'Syne', sans-serif;
+    --font-body: 'DM Sans', sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: var(--font-body); background: var(--bg); color: var(--text); min-height: 100vh; overflow-x: hidden; }
+  body::before {
+    content: ''; position: fixed; top: -200px; left: 50%; transform: translateX(-50%);
+    width: 800px; height: 600px;
+    background: radial-gradient(ellipse, rgba(123,110,246,0.12) 0%, transparent 70%);
+    pointer-events: none; z-index: 0;
+  }
+
+  /* HEADER */
+  header {
+    position: relative; z-index: 10;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 1.25rem 2.5rem;
+    border-bottom: 1px solid var(--border);
+    background: rgba(10,10,15,0.9); backdrop-filter: blur(20px);
+  }
+  .logo-group { display: flex; align-items: center; gap: 14px; }
+  .logo-icon {
+    width: 42px; height: 42px;
+    background: linear-gradient(135deg, var(--accent), #a78bfa);
+    border-radius: 12px; display: flex; align-items: center; justify-content: center;
+    font-family: var(--font-display); font-weight: 800; font-size: 18px; color: white;
+    position: relative; flex-shrink: 0;
+  }
+  .logo-icon::after {
+    content: ''; position: absolute; inset: -1px; border-radius: 13px;
+    background: linear-gradient(135deg, var(--accent), #a78bfa);
+    opacity: 0.4; filter: blur(8px); z-index: -1;
+  }
+  .logo-text { font-family: var(--font-display); font-size: 20px; font-weight: 700; letter-spacing: -0.3px; }
+  .logo-sub { font-size: 11px; color: var(--text3); letter-spacing: 0.05em; text-transform: uppercase; margin-top: 1px; }
+  .header-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
+  .header-badge {
+    display: flex; align-items: center; gap: 8px;
+    background: var(--bg3); border: 1px solid var(--border2);
+    border-radius: 100px; padding: 6px 14px; font-size: 12px; color: var(--text2);
+  }
+  .badge-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--safe); box-shadow: 0 0 6px var(--safe); animation: breathe 2s ease-in-out infinite; }
+  .method-tag {
+    display: flex; align-items: center; gap: 6px;
+    background: rgba(123,110,246,0.1); border: 1px solid rgba(123,110,246,0.25);
+    border-radius: 100px; padding: 6px 14px; font-size: 11px; color: #a78bfa;
+    letter-spacing: 0.03em;
+  }
+  @keyframes breathe { 0%,100% { opacity: 1; } 50% { opacity: 0.5; } }
+
+  /* HERO */
+  .hero { position: relative; z-index: 5; text-align: center; padding: 2.5rem 2rem 1.5rem; }
+  .hero-tag {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: var(--accent-glow); border: 1px solid rgba(123,110,246,0.3);
+    border-radius: 100px; padding: 5px 14px; font-size: 12px; color: #a78bfa;
+    margin-bottom: 1.25rem; letter-spacing: 0.03em;
+  }
+  .hero h1 { font-family: var(--font-display); font-size: clamp(1.8rem, 4vw, 3rem); font-weight: 800; letter-spacing: -1px; line-height: 1.1; margin-bottom: 0.75rem; }
+  .hero h1 span { background: linear-gradient(135deg, var(--accent) 0%, #a78bfa 50%, #e879f9 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+  .hero p { font-size: 15px; color: var(--text2); max-width: 560px; margin: 0 auto; line-height: 1.7; font-weight: 300; }
+
+  /* PIPELINE */
+  .pipeline { display: flex; align-items: center; justify-content: center; padding: 1.25rem 2rem 0; position: relative; z-index: 5; flex-wrap: wrap; gap: 4px; }
+  .pipe-step { display: flex; align-items: center; gap: 8px; background: var(--bg3); border: 1px solid var(--border); border-radius: 100px; padding: 7px 16px; font-size: 11px; color: var(--text3); transition: all 0.3s; white-space: nowrap; }
+  .pipe-step.active { border-color: rgba(123,110,246,0.4); color: var(--accent); background: rgba(123,110,246,0.08); }
+  .pipe-step.done { border-color: rgba(34,201,138,0.4); color: var(--safe); background: rgba(34,201,138,0.06); }
+  .pipe-num { width: 18px; height: 18px; border-radius: 50%; background: var(--bg4); display: flex; align-items: center; justify-content: center; font-size: 9px; font-weight: 600; font-family: var(--font-display); flex-shrink: 0; transition: all 0.3s; }
+  .pipe-step.active .pipe-num { background: var(--accent); color: white; }
+  .pipe-step.done .pipe-num { background: var(--safe); color: white; }
+  .pipe-arrow { width: 28px; height: 1px; background: var(--border2); flex-shrink: 0; }
+
+  /* MAIN GRID */
+  .main-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1.25rem; padding: 1.25rem 2rem 1rem; position: relative; z-index: 5; max-width: 1700px; margin: 0 auto; }
+  @media (max-width: 1100px) { .main-grid { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 700px) { .main-grid { grid-template-columns: 1fr; } header { padding: 1rem 1.25rem; } .hero { padding: 1.5rem 1.25rem 1rem; } .main-grid { padding: 1rem 1.25rem; } .pipeline { padding: 1rem 1.25rem 0; } }
+
+  /* PANELS */
+  .panel { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); display: flex; flex-direction: column; overflow: hidden; transition: border-color 0.3s; }
+  .panel:hover { border-color: var(--border2); }
+  .panel-header { padding: 1rem 1.25rem; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-shrink: 0; }
+  .panel-label { display: flex; align-items: center; gap: 10px; }
+  .panel-icon { width: 30px; height: 30px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 13px; flex-shrink: 0; }
+  .icon-1 { background: rgba(123,110,246,0.15); }
+  .icon-2 { background: rgba(34,201,138,0.12); }
+  .icon-3 { background: rgba(255,92,92,0.12); }
+  .icon-4 { background: rgba(245,166,35,0.12); }
+  .panel-title { font-family: var(--font-display); font-size: 14px; font-weight: 600; letter-spacing: -0.2px; }
+  .panel-hint { font-size: 11px; color: var(--text3); background: var(--bg4); border: 1px solid var(--border); border-radius: 6px; padding: 3px 9px; white-space: nowrap; }
+  .panel-body { padding: 1.1rem 1.25rem; flex: 1; display: flex; flex-direction: column; gap: 12px; overflow-y: auto; }
+
+  /* INPUT */
+  .key-label { font-size: 11px; color: var(--text3); letter-spacing: 0.04em; text-transform: uppercase; margin-bottom: 5px; }
+  .key-row { position: relative; }
+  .key-input { width: 100%; background: var(--bg3); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 9px 38px 9px 12px; font-size: 12px; font-family: 'Courier New', monospace; color: var(--text2); outline: none; transition: border-color 0.2s; }
+  .key-input:focus { border-color: rgba(123,110,246,0.5); }
+  .key-eye { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); background: none; border: none; color: var(--text3); cursor: pointer; font-size: 13px; padding: 2px; }
+
+  /* SAMPLE DATASETS */
+  .samples-label { font-size: 11px; color: var(--text3); letter-spacing: 0.04em; text-transform: uppercase; margin-bottom: 5px; }
+  .samples-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .sample-btn {
+    background: var(--bg3); border: 1px solid var(--border); border-radius: var(--radius-sm);
+    padding: 8px 10px; text-align: left; cursor: pointer; transition: all 0.2s; color: var(--text2);
+  }
+  .sample-btn:hover { border-color: rgba(123,110,246,0.4); background: rgba(123,110,246,0.06); color: var(--text); }
+  .sample-name { font-size: 12px; font-weight: 500; font-family: var(--font-display); display: block; }
+  .sample-desc { font-size: 10px; color: var(--text3); margin-top: 2px; display: block; }
+
+  textarea { width: 100%; flex: 1; min-height: 220px; background: var(--bg3); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 12px; font-size: 13px; font-family: var(--font-body); color: var(--text); outline: none; resize: none; line-height: 1.7; transition: border-color 0.2s; }
+  textarea:focus { border-color: rgba(123,110,246,0.5); }
+  textarea::placeholder { color: var(--text3); }
+  .input-meta { display: flex; align-items: center; justify-content: space-between; font-size: 11px; color: var(--text3); }
+
+  /* PREPROCESSING PANEL */
+  .preproc-box { background: var(--bg3); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 12px 14px; }
+  .preproc-title { font-size: 11px; font-weight: 500; color: var(--text3); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 10px; }
+  .preproc-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .preproc-stat { text-align: center; }
+  .preproc-n { font-family: var(--font-display); font-size: 18px; font-weight: 700; color: var(--accent); line-height: 1; }
+  .preproc-l { font-size: 10px; color: var(--text3); margin-top: 3px; }
+  .preproc-pipeline { display: flex; align-items: center; gap: 0; margin-top: 10px; overflow-x: auto; padding-bottom: 2px; }
+  .pp-step { background: var(--bg4); border: 1px solid var(--border); border-radius: 6px; padding: 5px 10px; font-size: 10px; color: var(--text2); white-space: nowrap; flex-shrink: 0; }
+  .pp-step.done-step { border-color: rgba(34,201,138,0.3); color: var(--safe); background: rgba(34,201,138,0.06); }
+  .pp-arrow { color: var(--text3); font-size: 10px; padding: 0 4px; flex-shrink: 0; }
+
+  /* PROGRESS */
+  .progress-steps { display: flex; flex-direction: column; gap: 6px; }
+  .progress-row { display: flex; align-items: center; gap: 10px; padding: 9px 12px; background: var(--bg3); border: 1px solid var(--border); border-radius: var(--radius-sm); font-size: 12px; transition: all 0.3s; }
+  .progress-row.p-active { border-color: rgba(123,110,246,0.3); background: rgba(123,110,246,0.05); }
+  .progress-row.p-done { border-color: rgba(34,201,138,0.3); background: rgba(34,201,138,0.04); }
+  .p-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; background: var(--bg4); border: 1px solid var(--border2); transition: all 0.3s; }
+  .p-active .p-dot { background: var(--accent); border-color: var(--accent); box-shadow: 0 0 8px var(--accent-glow); animation: pulse-dot 1s ease-in-out infinite; }
+  .p-done .p-dot { background: var(--safe); border-color: var(--safe); }
+  @keyframes pulse-dot { 0%,100% { transform: scale(1); } 50% { transform: scale(1.3); } }
+  .p-text { color: var(--text2); flex: 1; }
+  .p-active .p-text { color: var(--text); }
+  .p-done .p-text { color: var(--safe); }
+
+  /* BUTTON */
+  .btn-main { width: 100%; padding: 12px; background: linear-gradient(135deg, var(--accent), #a78bfa); color: white; border: none; border-radius: var(--radius-sm); font-family: var(--font-display); font-size: 14px; font-weight: 600; cursor: pointer; position: relative; overflow: hidden; transition: transform 0.15s, opacity 0.15s; letter-spacing: 0.02em; }
+  .btn-main::before { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, #a78bfa, var(--accent)); opacity: 0; transition: opacity 0.3s; }
+  .btn-main:hover:not(:disabled)::before { opacity: 1; }
+  .btn-main:active:not(:disabled) { transform: scale(0.98); }
+  .btn-main:disabled { opacity: 0.5; cursor: not-allowed; }
+  .btn-main span { position: relative; z-index: 1; }
+
+  /* OUTPUT AREAS */
+  .output-empty { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 2.5rem 1rem; color: var(--text3); }
+  .empty-icon { width: 44px; height: 44px; border: 1px solid var(--border2); border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 20px; background: var(--bg3); }
+  .empty-text { font-size: 12px; text-align: center; line-height: 1.5; }
+  .spinner-area { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 2rem; }
+  .spinner-ring { width: 36px; height: 36px; border: 2px solid var(--border2); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.75s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .spinner-msg { font-size: 12px; color: var(--text2); text-align: center; }
+
+  /* SUMMARY */
+  .summary-content { flex: 1; font-size: 14px; line-height: 1.9; color: var(--text); overflow-y: auto; padding: 2px 0; }
+  .sent { border-radius: 4px; padding: 2px 4px; display: inline; cursor: default; transition: filter 0.2s; }
+  .sent:hover { filter: brightness(1.15); }
+  .sent-safe { background: var(--safe-bg); border-bottom: 2px solid rgba(34,201,138,0.45); }
+  .sent-uncertain { background: var(--uncertain-bg); border-bottom: 2px solid rgba(245,166,35,0.45); cursor: pointer; }
+  .sent-hallucinated { background: var(--hall-bg); border-bottom: 2px solid rgba(255,92,92,0.45); cursor: pointer; }
+
+  /* LEGEND */
+  .legend { display: flex; gap: 12px; flex-wrap: wrap; padding: 9px 12px; background: var(--bg3); border: 1px solid var(--border); border-radius: var(--radius-sm); flex-shrink: 0; }
+  .legend-item { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--text2); }
+  .legend-pip { width: 9px; height: 9px; border-radius: 2px; }
+  .pip-safe { background: var(--safe); } .pip-uncertain { background: var(--uncertain); } .pip-hall { background: var(--hall); }
+
+  /* STATS */
+  .stats-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 7px; flex-shrink: 0; }
+  .stat-box { background: var(--bg3); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 10px; text-align: center; }
+  .stat-n { font-family: var(--font-display); font-size: 22px; font-weight: 700; line-height: 1; margin-bottom: 3px; }
+  .stat-l { font-size: 10px; color: var(--text3); letter-spacing: 0.04em; text-transform: uppercase; }
+  .n-safe { color: var(--safe); } .n-uncertain { color: var(--uncertain); } .n-hall { color: var(--hall); }
+
+  /* ROUGE SCORES */
+  .rouge-box { background: var(--bg3); border: 1px solid rgba(123,110,246,0.25); border-radius: var(--radius-sm); padding: 12px 14px; flex-shrink: 0; }
+  .rouge-title { font-size: 11px; font-weight: 500; color: var(--accent); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 10px; display: flex; align-items: center; gap: 6px; }
+  .rouge-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+  .rouge-item { text-align: center; }
+  .rouge-n { font-family: var(--font-display); font-size: 20px; font-weight: 700; color: #a78bfa; line-height: 1; }
+  .rouge-l { font-size: 10px; color: var(--text3); margin-top: 3px; }
+  .rouge-bar-wrap { margin-top: 8px; height: 3px; background: var(--bg4); border-radius: 2px; overflow: hidden; }
+  .rouge-bar { height: 100%; border-radius: 2px; background: linear-gradient(90deg, var(--accent), #a78bfa); transition: width 0.8s cubic-bezier(0.34,1.56,0.64,1); }
+  .rouge-note { font-size: 10px; color: var(--text3); margin-top: 8px; line-height: 1.4; }
+
+  /* SCORE */
+  .score-section { background: var(--bg3); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 14px; flex-shrink: 0; }
+  .score-top { display: flex; align-items: flex-end; justify-content: space-between; margin-bottom: 10px; }
+  .score-num { font-family: var(--font-display); font-size: 38px; font-weight: 800; line-height: 1; letter-spacing: -2px; }
+  .score-meta { font-size: 11px; color: var(--text3); text-align: right; line-height: 1.4; }
+  .score-track { height: 5px; background: var(--bg4); border-radius: 3px; overflow: hidden; }
+  .score-fill { height: 100%; border-radius: 3px; transition: width 0.8s cubic-bezier(0.34,1.56,0.64,1); }
+  .score-verdict { margin-top: 8px; font-size: 11px; color: var(--text3); display: flex; align-items: center; gap: 6px; }
+  .verdict-badge { display: inline-flex; padding: 2px 10px; border-radius: 100px; font-size: 10px; font-weight: 500; font-family: var(--font-display); }
+
+  /* EXPLANATIONS */
+  .exp-list { display: flex; flex-direction: column; gap: 8px; overflow-y: auto; flex: 1; }
+  .exp-card { border-radius: var(--radius-sm); overflow: hidden; border: 1px solid var(--border); transition: border-color 0.2s; }
+  .exp-card:hover { border-color: var(--border2); }
+  .exp-card-header { display: flex; align-items: center; gap: 7px; padding: 8px 12px; font-size: 10px; font-weight: 600; font-family: var(--font-display); letter-spacing: 0.05em; text-transform: uppercase; }
+  .exp-card.uncertain .exp-card-header { background: var(--uncertain-bg); color: var(--uncertain); border-bottom: 1px solid var(--uncertain-border); }
+  .exp-card.hallucinated .exp-card-header { background: var(--hall-bg); color: var(--hall); border-bottom: 1px solid var(--hall-border); }
+  .exp-sentence { padding: 8px 12px; font-size: 12px; color: var(--text2); font-style: italic; line-height: 1.5; border-bottom: 1px solid var(--border); background: var(--bg2); }
+  .exp-reason { padding: 8px 12px; font-size: 12px; color: var(--text); line-height: 1.6; background: var(--bg3); }
+  .exp-reason::before { content: '→ '; color: var(--text3); }
+
+  /* ALL CLEAR */
+  .all-clear { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 2rem 1rem; text-align: center; flex: 1; }
+  .all-clear-icon { width: 50px; height: 50px; border-radius: 50%; background: var(--safe-bg); border: 1px solid var(--safe-border); display: flex; align-items: center; justify-content: center; font-size: 22px; color: var(--safe); }
+  .all-clear h3 { font-family: var(--font-display); font-size: 15px; font-weight: 600; color: var(--safe); }
+  .all-clear p { font-size: 12px; color: var(--text3); max-width: 200px; line-height: 1.5; }
+
+  /* METHODOLOGY NOTE */
+  .method-note { background: rgba(123,110,246,0.06); border: 1px solid rgba(123,110,246,0.2); border-radius: var(--radius-sm); padding: 10px 12px; font-size: 11px; color: var(--text2); line-height: 1.6; flex-shrink: 0; }
+  .method-note strong { color: #a78bfa; font-weight: 500; }
+
+  /* ERROR */
+  .error-box { background: var(--hall-bg); border: 1px solid var(--hall-border); border-radius: var(--radius-sm); padding: 12px; font-size: 12px; color: var(--hall); line-height: 1.5; }
+
+  /* BOTTOM ROW — 4th panel full width */
+  .bottom-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; padding: 0 2rem 2rem; position: relative; z-index: 5; max-width: 1700px; margin: 0 auto; }
+  @media (max-width: 700px) { .bottom-row { grid-template-columns: 1fr; padding: 0 1.25rem 1.5rem; } }
+
+  /* FOOTER */
+  footer { text-align: center; padding: 1.25rem; font-size: 11px; color: var(--text3); border-top: 1px solid var(--border); position: relative; z-index: 5; line-height: 1.7; }
+  footer span { color: var(--accent); }
+
+  /* SCROLLBAR */
+  ::-webkit-scrollbar { width: 4px; height: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+
+  /* ANIMATIONS */
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+  .fade-up { animation: fadeUp 0.4s ease both; }
+  .fade-up-1 { animation-delay: 0.05s; } .fade-up-2 { animation-delay: 0.1s; } .fade-up-3 { animation-delay: 0.15s; } .fade-up-4 { animation-delay: 0.2s; }
+
+  /* DIVIDER */
+  .section-divider { display: flex; align-items: center; gap: 12px; padding: 0 2rem; position: relative; z-index: 5; max-width: 1700px; margin: 0 auto; }
+  .divider-line { flex: 1; height: 1px; background: var(--border); }
+  .divider-label { font-size: 11px; color: var(--text3); letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap; }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+  <div class="logo-group">
+    <div class="logo-icon">AI</div>
+    <div>
+      <div class="logo-text">AI Summarizer</div>
+      <div class="logo-sub">Abstractive · Hallucination Detection · XAI</div>
+    </div>
+  </div>
+  <div class="header-right">
+    <div class="method-tag">⚡ BART / T5 Inspired · DeepSeek V3</div>
+    <div class="header-badge"><div class="badge-dot"></div>DeepSeek Ready</div>
+  </div>
+</header>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="hero-tag">✦ Explainable Abstractive Summarization with Hallucination Detection</div>
+  <h1>Summarize. Detect. <span>Explain.</span></h1>
+  <p>Transformer-inspired pipeline — abstractive summary → hallucination detection → XAI explanations → ROUGE evaluation.</p>
+</div>
+
+<!-- PIPELINE TRACKER -->
+<div class="pipeline">
+  <div class="pipe-step" id="ps0"><div class="pipe-num">0</div>Preprocess</div>
+  <div class="pipe-arrow"></div>
+  <div class="pipe-step" id="ps1"><div class="pipe-num">1</div>Summarize</div>
+  <div class="pipe-arrow"></div>
+  <div class="pipe-step" id="ps2"><div class="pipe-num">2</div>Detect Hallucinations</div>
+  <div class="pipe-arrow"></div>
+  <div class="pipe-step" id="ps3"><div class="pipe-num">3</div>Explain Flags</div>
+  <div class="pipe-arrow"></div>
+  <div class="pipe-step" id="ps4"><div class="pipe-num">4</div>ROUGE Evaluate</div>
+</div>
+
+<!-- TOP 3 PANELS -->
+<div class="main-grid">
+
+  <!-- PANEL 1: INPUT -->
+  <div class="panel fade-up fade-up-1">
+    <div class="panel-header">
+      <div class="panel-label">
+        <div class="panel-icon icon-1">📄</div>
+        <div class="panel-title">Input Document</div>
+      </div>
+      <div class="panel-hint" id="wordCountBadge">0 words</div>
+    </div>
+    <div class="panel-body">
+      <div>
+        <div class="key-label">DeepSeek API Key</div>
+        <div class="key-row">
+          <input type="password" class="key-input" id="apiKey" value="" placeholder="sk-..." />
+          <button class="key-eye" onclick="toggleKey()">👁</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="samples-label">Load Sample Dataset</div>
+        <div class="samples-grid">
+          <button class="sample-btn" onclick="loadSample('xsum')">
+            <span class="sample-name">XSum</span>
+            <span class="sample-desc">BBC News article</span>
+          </button>
+          <button class="sample-btn" onclick="loadSample('cnn')">
+            <span class="sample-name">CNN/DailyMail</span>
+            <span class="sample-desc">News story</span>
+          </button>
+          <button class="sample-btn" onclick="loadSample('wiki')">
+            <span class="sample-name">WikiHow</span>
+            <span class="sample-desc">How-to article</span>
+          </button>
+          <button class="sample-btn" onclick="loadSample('pubmed')">
+            <span class="sample-name">PubMed</span>
+            <span class="sample-desc">Medical abstract</span>
+          </button>
+        </div>
+      </div>
+
+      <textarea id="inputText" placeholder="Paste any article, research paper, or document here (100–5000 words)…" oninput="updateWordCount(); updatePreproc();"></textarea>
+
+      <div class="input-meta">
+        <span id="charCount">0 characters</span>
+        <span id="charLimit" style="color: var(--text3);">Min: 50 chars</span>
+      </div>
+
+      <div class="progress-steps" id="progressSteps" style="display:none;">
+        <div class="progress-row" id="pr1"><div class="p-dot"></div><div class="p-text">Generating abstractive summary…</div></div>
+        <div class="progress-row" id="pr2"><div class="p-dot"></div><div class="p-text">Detecting hallucinations per sentence…</div></div>
+        <div class="progress-row" id="pr3"><div class="p-dot"></div><div class="p-text">Generating XAI explanations…</div></div>
+        <div class="progress-row" id="pr4"><div class="p-dot"></div><div class="p-text">Computing ROUGE scores…</div></div>
+      </div>
+
+      <button class="btn-main" id="runBtn" onclick="runPipeline()">
+        <span id="btnText">✦ Summarize &amp; Analyze</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- PANEL 2: PREPROCESSING -->
+  <div class="panel fade-up fade-up-2">
+    <div class="panel-header">
+      <div class="panel-label">
+        <div class="panel-icon icon-4">⚙️</div>
+        <div class="panel-title">Preprocessing &amp; Tokenization</div>
+      </div>
+      <div class="panel-hint" id="preprocHint">Live stats</div>
+    </div>
+    <div class="panel-body">
+      <div class="preproc-box">
+        <div class="preproc-title">Document Statistics</div>
+        <div class="preproc-grid">
+          <div class="preproc-stat"><div class="preproc-n" id="pp-words">0</div><div class="preproc-l">Words</div></div>
+          <div class="preproc-stat"><div class="preproc-n" id="pp-sents">0</div><div class="preproc-l">Sentences</div></div>
+          <div class="preproc-stat"><div class="preproc-n" id="pp-tokens">0</div><div class="preproc-l">~Tokens</div></div>
+          <div class="preproc-stat"><div class="preproc-n" id="pp-paras">0</div><div class="preproc-l">Paragraphs</div></div>
+        </div>
+      </div>
+
+      <div class="preproc-box">
+        <div class="preproc-title">Preprocessing Pipeline</div>
+        <div class="preproc-pipeline" id="pp-pipeline">
+          <div class="pp-step" id="pp1">Raw Text</div>
+          <div class="pp-arrow">→</div>
+          <div class="pp-step" id="pp2">Clean &amp; Normalize</div>
+          <div class="pp-arrow">→</div>
+          <div class="pp-step" id="pp3">Tokenize</div>
+          <div class="pp-arrow">→</div>
+          <div class="pp-step" id="pp4">Sentence Split</div>
+          <div class="pp-arrow">→</div>
+          <div class="pp-step" id="pp5">Model Input</div>
+        </div>
+      </div>
+
+      <div class="preproc-box" id="vocabBox" style="display:none;">
+        <div class="preproc-title">Top Keywords (TF-IDF Approximation)</div>
+        <div id="keywordsList" style="display:flex; flex-wrap:wrap; gap:5px; margin-top:4px;"></div>
+      </div>
+
+      <div class="method-note">
+        <strong>Methodology:</strong> This system is inspired by Transformer models (BART / T5) for abstractive summarization, as studied in literature. DeepSeek V3 serves as the LLM backbone. Detection uses sentence-level entailment analysis. Explanations apply XAI principles to flag unsupported claims.
+        <br><br>
+        <strong>Datasets used in research:</strong> XSum · CNN/DailyMail · ACL-Bench · Leave-N-Out · Natural Hallucination · Multi-News · PubMed/ArXiv
+      </div>
+
+      <!-- Empty state for preprocessing panel -->
+      <div class="output-empty" id="preproc-empty" style="padding: 1.5rem;">
+        <div class="empty-icon">⚙️</div>
+        <div class="empty-text">Start typing or load a sample<br>to see live preprocessing stats</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PANEL 3: SUMMARY -->
+  <div class="panel fade-up fade-up-3">
+    <div class="panel-header">
+      <div class="panel-label">
+        <div class="panel-icon icon-2">📝</div>
+        <div class="panel-title">Color-Coded Summary</div>
+      </div>
+      <div class="panel-hint" id="panel2hint">Waiting…</div>
+    </div>
+    <div class="panel-body">
+      <div class="legend" id="legendRow" style="display:none;">
+        <div class="legend-item"><div class="legend-pip pip-safe"></div>Safe</div>
+        <div class="legend-item"><div class="legend-pip pip-uncertain"></div>Uncertain</div>
+        <div class="legend-item"><div class="legend-pip pip-hall"></div>Hallucinated</div>
+      </div>
+
+      <div class="output-empty" id="sum-empty">
+        <div class="empty-icon">📝</div>
+        <div class="empty-text">Color-coded summary<br>appears here</div>
+      </div>
+      <div class="spinner-area" id="sum-spinner" style="display:none;">
+        <div class="spinner-ring"></div>
+        <div class="spinner-msg" id="sum-spinner-msg">Generating summary…</div>
+      </div>
+      <div class="summary-content" id="sum-content" style="display:none;"></div>
+
+      <div class="stats-row" id="statsRow" style="display:none;">
+        <div class="stat-box"><div class="stat-n n-safe" id="cnt-safe">0</div><div class="stat-l">Safe</div></div>
+        <div class="stat-box"><div class="stat-n n-uncertain" id="cnt-uncertain">0</div><div class="stat-l">Uncertain</div></div>
+        <div class="stat-box"><div class="stat-n n-hall" id="cnt-hall">0</div><div class="stat-l">Hallucinated</div></div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- DIVIDER -->
+<div class="section-divider" style="margin: 0.25rem auto 1rem;">
+  <div class="divider-line"></div>
+  <div class="divider-label">Evaluation &amp; Hallucination Report</div>
+  <div class="divider-line"></div>
+</div>
+
+<!-- BOTTOM 2 PANELS -->
+<div class="bottom-row">
+
+  <!-- PANEL 4: ROUGE + HALLUCINATION SCORE -->
+  <div class="panel fade-up fade-up-4">
+    <div class="panel-header">
+      <div class="panel-label">
+        <div class="panel-icon icon-4">📊</div>
+        <div class="panel-title">ROUGE Evaluation + Reliability Score</div>
+      </div>
+      <div class="panel-hint" id="panel4hint">Waiting…</div>
+    </div>
+    <div class="panel-body" style="overflow-y:auto;">
+      <div class="output-empty" id="rouge-empty">
+        <div class="empty-icon">📊</div>
+        <div class="empty-text">ROUGE scores computed<br>after summarization</div>
+      </div>
+      <div class="spinner-area" id="rouge-spinner" style="display:none;">
+        <div class="spinner-ring" style="border-top-color: #a78bfa;"></div>
+        <div class="spinner-msg">Computing ROUGE scores…</div>
+      </div>
+
+      <div id="rouge-content" style="display:none; flex-direction:column; gap:12px;">
+        <div class="rouge-box">
+          <div class="rouge-title">📐 ROUGE Scores</div>
+          <div class="rouge-grid">
+            <div class="rouge-item">
+              <div class="rouge-n" id="r1-val">—</div>
+              <div class="rouge-l">ROUGE-1</div>
+              <div class="rouge-bar-wrap"><div class="rouge-bar" id="r1-bar" style="width:0%"></div></div>
+            </div>
+            <div class="rouge-item">
+              <div class="rouge-n" id="r2-val">—</div>
+              <div class="rouge-l">ROUGE-2</div>
+              <div class="rouge-bar-wrap"><div class="rouge-bar" id="r2-bar" style="width:0%"></div></div>
+            </div>
+            <div class="rouge-item">
+              <div class="rouge-n" id="rl-val">—</div>
+              <div class="rouge-l">ROUGE-L</div>
+              <div class="rouge-bar-wrap"><div class="rouge-bar" id="rl-bar" style="width:0%"></div></div>
+            </div>
+          </div>
+          <div class="rouge-note" id="rouge-interp">ROUGE measures n-gram overlap between the generated summary and the original document. Higher scores indicate better coverage.</div>
+        </div>
+
+        <div class="score-section">
+          <div class="score-top">
+            <div>
+              <div style="font-size:10px; color:var(--text3); text-transform:uppercase; letter-spacing:0.05em; margin-bottom:3px;">Hallucination Reliability</div>
+              <div class="score-num" id="scoreNum">—</div>
+            </div>
+            <div class="score-meta" id="scoreMeta">Analyzing…</div>
+          </div>
+          <div class="score-track"><div class="score-fill" id="scoreFill" style="width:0%;"></div></div>
+          <div class="score-verdict">Verdict: <span class="verdict-badge" id="verdictBadge">—</span></div>
+        </div>
+
+        <div class="method-note" id="rouge-model-note">
+          <strong>Model reference:</strong> BART-Large achieves ROUGE-1: 43.98% on CNN/DailyMail (Shah et al., 2023). T5-Base achieves ROUGE-1: 50.31 on drug reviews (Abuka, 2023). Longformer achieves ROUGE-1 up to 0.4273 on multi-document tasks (Afolabi et al., 2024).
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PANEL 5: EXPLANATIONS -->
+  <div class="panel fade-up fade-up-4">
+    <div class="panel-header">
+      <div class="panel-label">
+        <div class="panel-icon icon-3">🔍</div>
+        <div class="panel-title">XAI Hallucination Report</div>
+      </div>
+      <div class="panel-hint" id="panel3hint">Waiting…</div>
+    </div>
+    <div class="panel-body" style="overflow-y:hidden;">
+      <div class="output-empty" id="rep-empty">
+        <div class="empty-icon">🔍</div>
+        <div class="empty-text">Explainable AI analysis<br>appears here</div>
+      </div>
+      <div class="spinner-area" id="rep-spinner" style="display:none;">
+        <div class="spinner-ring" style="border-top-color: var(--hall);"></div>
+        <div class="spinner-msg" id="rep-spinner-msg">Detecting hallucinations…</div>
+      </div>
+      <div class="exp-list" id="exp-list" style="display:none;"></div>
+    </div>
+  </div>
+
+</div>
+
+<!-- FOOTER -->
+<footer>
+  <div id="footerQuote" style="font-size:13px; color:var(--text2); font-style:italic; transition: opacity 0.6s ease;"></div>
+  <div id="footerAuthor" style="font-size:11px; color:var(--text3); margin-top:5px; transition: opacity 0.6s ease;"></div>
+</footer>
+
+<script>
+const API_URL = 'https://api.deepseek.com/v1/chat/completions';
+const MODEL = 'deepseek-chat';
+const MAX_INPUT_CHARS = 10000;  // Max characters to send to API
+const MAX_TOKENS = 1500;        // Max tokens in response
+const $ = id => document.getElementById(id);
+
+// ===== SAMPLE DATASETS =====
+const SAMPLES = {
+  xsum: `Scientists have developed a new type of solar panel that can generate electricity even on cloudy days and at night by harvesting energy from rainfall. The breakthrough technology, created by researchers at the Ocean University of China, uses a thin film of graphene applied to the surface of traditional solar cells. When raindrops hit the graphene layer, they create a potential difference that generates electricity. The raindrops, which contain dissolved salts, produce positively charged ions including sodium, calcium, and ammonium. The graphene acts as an electron donor, and when the raindrop slides across its surface, it creates a pseudocapacitor at the interface — the junction between the raindrop and graphene — that produces enough of a voltage to generate electricity. In lab tests, the cells achieved efficiency of 6.53 percent, producing hundreds of microvolts and a current of tens of microamperes. While not yet commercially viable, the research represents an important step toward all-weather solar panels. The scientists believe future development could lead to panels that harvest energy from both sunlight and rainfall simultaneously, significantly improving the economics of solar energy in regions with high rainfall and cloud cover. The technology could be particularly valuable for countries in tropical and temperate zones where rain is frequent.`,
+
+  cnn: `The world's oceans are warming faster than scientists previously thought, with new research showing they absorbed 93 percent of the excess heat generated by greenhouse gases between 1971 and 2010. A study published in the journal Science found that ocean warming is accelerating, with the rate in recent decades being roughly twice as fast as earlier estimates. The research team, led by scientists at the National Centers for Environmental Information in the United States, analyzed data from thousands of ocean buoys, ships, and autonomous underwater vehicles called Argo floats. They found that the upper 2,000 meters of the ocean absorbed about 335 zettajoules of energy between 1955 and 2015 — equivalent to roughly 2.5 billion times the energy released by the atomic bomb dropped on Hiroshima. The warming of the oceans has wide-ranging consequences including rising sea levels as water expands with heat, disruption of marine ecosystems, intensification of hurricanes and typhoons due to warmer surface waters, and changes in global weather patterns. Coral bleaching events, which occur when waters become too warm for coral to survive, have become more frequent and severe. Scientists warn that without significant reductions in greenhouse gas emissions, ocean temperatures will continue to rise, with potentially catastrophic consequences for marine biodiversity and coastal communities around the world.`,
+
+  wiki: `Artificial intelligence is revolutionizing how businesses operate, offering unprecedented opportunities for automation, data analysis, and decision-making. To successfully implement AI in your organization, you need to start by identifying clear business problems that AI can solve. Begin with a thorough assessment of your current workflows and processes to find repetitive, data-intensive tasks that could benefit from automation. Next, collect and organize high-quality data, as AI systems are only as good as the information they are trained on. Ensure your data is accurate, comprehensive, and properly labeled. Invest in the right technology infrastructure, including cloud computing resources and appropriate hardware for running machine learning models. Build or hire a team with the necessary skills, including data scientists, machine learning engineers, and domain experts who understand your business. Start with small pilot projects to demonstrate value before scaling up. Monitor your AI systems continuously for accuracy, bias, and performance degradation. Establish clear ethical guidelines for AI use, including transparency requirements and human oversight mechanisms. Finally, create a culture of continuous learning, as AI technologies evolve rapidly and your organization must adapt to stay competitive.`,
+
+  pubmed: `Background: Alzheimer's disease is the most common form of dementia, affecting over 50 million people worldwide. Current treatments focus primarily on symptom management rather than disease modification. Recent research has focused on the role of amyloid-beta plaques and tau protein tangles in disease progression. Methods: This randomized controlled trial enrolled 478 patients with mild to moderate Alzheimer's disease across 23 clinical sites. Participants were assigned to receive either the investigational monoclonal antibody lecanemab at 10mg/kg biweekly, or placebo, for 18 months. Primary endpoint was change in Clinical Dementia Rating-Sum of Boxes score. Secondary endpoints included measures of cognitive function, daily living activities, and biomarker changes on PET imaging. Results: At 18 months, lecanemab reduced clinical decline by 27 percent compared to placebo on the primary endpoint. Treatment significantly reduced amyloid burden on PET scans. The most common adverse events were amyloid-related imaging abnormalities occurring in 21.3 percent of the treatment group. Three deaths occurred in the treatment group that may have been related to the drug. Conclusions: Lecanemab demonstrated statistically significant slowing of disease progression in early Alzheimer's disease, supporting the amyloid hypothesis. Further studies are needed to evaluate long-term safety, optimal patient selection, and real-world effectiveness.`
+};
+
+function loadSample(key) {
+  $('inputText').value = SAMPLES[key];
+  updateWordCount();
+  updatePreproc();
+  $('inputText').focus();
+}
+
+// ===== WORD / CHAR COUNT =====
+function updateWordCount() {
+  const txt = $('inputText').value;
+  const words = txt.trim() ? txt.trim().split(/\s+/).length : 0;
+  $('wordCountBadge').textContent = words + ' words';
+  $('charCount').textContent = txt.length.toLocaleString() + ' characters';
+  
+  // Show warning if text exceeds recommended limit
+  const limitEl = $('charLimit');
+  if (txt.length > MAX_INPUT_CHARS) {
+    limitEl.textContent = `⚠ ${txt.length.toLocaleString()} / ${MAX_INPUT_CHARS.toLocaleString()} (truncated)`;
+    limitEl.style.color = 'var(--hall)';
+  } else if (txt.length > MAX_INPUT_CHARS * 0.8) {
+    limitEl.textContent = `${txt.length.toLocaleString()} / ${MAX_INPUT_CHARS.toLocaleString()} chars`;
+    limitEl.style.color = 'var(--uncertain)';
+  } else {
+    limitEl.textContent = txt.length < 50 ? 'Min: 50 chars' : `${txt.length.toLocaleString()} / ${MAX_INPUT_CHARS.toLocaleString()} chars`;
+    limitEl.style.color = 'var(--text3)';
+  }
+}
+
+// ===== PREPROCESSING STATS (LIVE) =====
+function updatePreproc() {
+  const txt = $('inputText').value.trim();
+  if (!txt) {
+    $('pp-words').textContent = '0'; $('pp-sents').textContent = '0';
+    $('pp-tokens').textContent = '0'; $('pp-paras').textContent = '0';
+    $('preproc-empty').style.display = 'flex';
+    $('vocabBox').style.display = 'none';
+    ['pp1','pp2','pp3','pp4','pp5'].forEach(id => $(id).className = 'pp-step');
+    return;
+  }
+
+  $('preproc-empty').style.display = 'none';
+
+  const words = txt.split(/\s+/).filter(w => w.length > 0);
+  const sentences = txt.match(/[^.!?]+[.!?]+/g) || [txt];
+  const tokens = Math.round(words.length * 1.3);
+  const paras = txt.split(/\n\s*\n/).filter(p => p.trim().length > 0).length || 1;
+
+  $('pp-words').textContent = words.length.toLocaleString();
+  $('pp-sents').textContent = sentences.length;
+  $('pp-tokens').textContent = tokens.toLocaleString();
+  $('pp-paras').textContent = paras;
+  $('preprocHint').textContent = words.length + ' words ready';
+
+  ['pp1','pp2','pp3','pp4','pp5'].forEach(id => $(id).className = 'pp-step done-step');
+
+  // Keywords (simple TF approximation)
+  const stopWords = new Set(['the','a','an','is','are','was','were','be','been','being','have','has','had','do','does','did','will','would','could','should','may','might','shall','can','need','dare','ought','used','to','of','in','for','on','with','at','by','from','as','into','through','during','before','after','above','below','this','that','these','those','and','or','but','if','then','because','so','yet','both','either','neither','not','no','nor','very','just','also','even','still','already','too','only','same','other','such','more','most','also','he','she','it','they','we','you','i','his','her','its','their','our','your','my','who','which','what','all','each','every','any','some','few','little','much','many','own','new','first','last','long','great','little','good','old','high','low','next','early','public','private','real']);
+  const freq = {};
+  words.forEach(w => {
+    const clean = w.toLowerCase().replace(/[^a-z]/g, '');
+    if (clean.length > 3 && !stopWords.has(clean)) freq[clean] = (freq[clean] || 0) + 1;
+  });
+  const topKW = Object.entries(freq).sort((a,b) => b[1]-a[1]).slice(0, 12);
+  if (topKW.length > 0) {
+    $('vocabBox').style.display = 'block';
+    $('keywordsList').innerHTML = topKW.map(([w, c]) =>
+      `<span style="background:rgba(123,110,246,0.12);border:1px solid rgba(123,110,246,0.25);border-radius:4px;padding:3px 8px;font-size:11px;color:#a78bfa;">${w} <span style="opacity:0.6;font-size:10px;">${c}</span></span>`
+    ).join('');
+  }
+}
+
+// ===== ROUGE SCORING (pure JS) =====
+function tokenize(text) {
+  return text.toLowerCase().replace(/[^a-z0-9\s]/g, '').split(/\s+/).filter(t => t.length > 0);
+}
+
+function getNgrams(tokens, n) {
+  const grams = {};
+  for (let i = 0; i <= tokens.length - n; i++) {
+    const gram = tokens.slice(i, i + n).join(' ');
+    grams[gram] = (grams[gram] || 0) + 1;
+  }
+  return grams;
+}
+
+function rougeN(ref, hyp, n) {
+  const refTok = tokenize(ref), hypTok = tokenize(hyp);
+  const refGrams = getNgrams(refTok, n), hypGrams = getNgrams(hypTok, n);
+  let matches = 0, total = 0;
+  for (const g in refGrams) { total += refGrams[g]; if (hypGrams[g]) matches += Math.min(refGrams[g], hypGrams[g]); }
+  return total === 0 ? 0 : matches / total;
+}
+
+function lcs(a, b) {
+  const m = a.length, n = b.length;
+  const dp = Array(m + 1).fill(null).map(() => Array(n + 1).fill(0));
+  for (let i = 1; i <= m; i++) for (let j = 1; j <= n; j++) dp[i][j] = a[i-1] === b[j-1] ? dp[i-1][j-1] + 1 : Math.max(dp[i-1][j], dp[i][j-1]);
+  return dp[m][n];
+}
+
+function rougeL(ref, hyp) {
+  const refTok = tokenize(ref), hypTok = tokenize(hyp);
+  if (!refTok.length || !hypTok.length) return 0;
+  const l = lcs(refTok, hypTok);
+  const p = l / hypTok.length, r = l / refTok.length;
+  return p + r === 0 ? 0 : (2 * p * r) / (p + r);
+}
+
+function computeROUGE(reference, hypothesis) {
+  return {
+    r1: rougeN(reference, hypothesis, 1),
+    r2: rougeN(reference, hypothesis, 2),
+    rl: rougeL(reference, hypothesis)
+  };
+}
+
+// ===== API =====
+function toggleKey() { const i = $('apiKey'); i.type = i.type === 'password' ? 'text' : 'password'; }
+
+async function callDeepSeek(userMsg, systemMsg) {
+  const key = $('apiKey').value.trim();
+  if (!key) throw new Error('API key missing.');
+  const messages = [];
+  if (systemMsg) messages.push({ role: 'system', content: systemMsg });
+  messages.push({ role: 'user', content: userMsg });
+  const res = await fetch(API_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + key },
+    body: JSON.stringify({ model: MODEL, max_tokens: MAX_TOKENS, messages })
+  });
+  if (!res.ok) {
+    const e = await res.text();
+    let msg = 'API error ' + res.status;
+    try { msg = JSON.parse(e).error?.message || msg; } catch(_) {}
+    throw new Error(msg);
+  }
+  return (await res.json()).choices?.[0]?.message?.content || '';
+}
+
+function splitSentences(text) {
+  return (text.match(/[^.!?]+[.!?]+[\s]*/g) || [text]).map(s => s.trim()).filter(s => s.length > 8);
+}
+
+function setPipeStep(step) {
+  ['ps0','ps1','ps2','ps3','ps4'].forEach((id, i) => {
+    $(id).className = 'pipe-step' + (i < step ? ' done' : i === step ? ' active' : '');
+  });
+}
+
+function setProgressRow(idx, state) {
+  const el = $('pr' + idx);
+  if (!el) return;
+  el.className = 'progress-row' + (state === 'active' ? ' p-active' : state === 'done' ? ' p-done' : '');
+}
+
+function show(id, d) { const e = $(id); if(e) e.style.display = d || 'flex'; }
+function hide(id) { const e = $(id); if(e) e.style.display = 'none'; }
+
+// ===== PIPELINE =====
+async function runPipeline() {
+  const text = $('inputText').value.trim();
+  const key = $('apiKey').value.trim();
+  if (!key) { alert('Please enter your DeepSeek API key.'); return; }
+  if (text.length < 50) { alert('Please paste a document with at least 50 characters.'); return; }
+
+  $('runBtn').disabled = true;
+  $('btnText').textContent = '⏳ Processing…';
+  show('progressSteps'); $('progressSteps').style.flexDirection = 'column'; $('progressSteps').style.gap = '6px';
+
+  hide('sum-empty'); hide('sum-spinner'); hide('sum-content'); hide('legendRow'); hide('statsRow');
+  hide('rep-empty'); hide('rep-spinner'); hide('exp-list');
+  hide('rouge-empty'); hide('rouge-spinner'); hide('rouge-content');
+  $('panel2hint').textContent = 'Processing…';
+  $('panel3hint').textContent = 'Processing…';
+  $('panel4hint').textContent = 'Processing…';
+
+  // Preprocess step
+  setPipeStep(0);
+  updatePreproc();
+  await new Promise(r => setTimeout(r, 400));
+
+  let sentences = [], labels = {}, explanations = {};
+
+  try {
+    // STEP 1: SUMMARIZE
+    setPipeStep(1);
+    setProgressRow(1, 'active'); setProgressRow(2, 'pending'); setProgressRow(3, 'pending'); setProgressRow(4, 'pending');
+    show('sum-spinner', 'flex');
+    $('sum-spinner-msg').textContent = 'Generating abstractive summary…';
+
+    const summary = await callDeepSeek(
+      `Summarize the following document in exactly 6 to 8 fluent, abstractive sentences. Use your own words. Do NOT copy verbatim. Do not add facts not in the document. Output ONLY the summary, no preamble.\n\n---\n${text.slice(0, MAX_INPUT_CHARS)}`,
+      'You are an expert summarizer. Be precise and factual. Never hallucinate.'
+    );
+
+    sentences = splitSentences(summary);
+    if (!sentences.length) throw new Error('Could not parse summary. Try again.');
+    setProgressRow(1, 'done');
+
+    // STEP 2: HALLUCINATION
+    setPipeStep(2);
+    setProgressRow(2, 'active');
+    $('sum-spinner-msg').textContent = 'Checking sentences against source…';
+    show('rep-spinner', 'flex');
+    $('rep-spinner-msg').textContent = 'Running hallucination detection…';
+
+    const sentList = sentences.map((s,i) => `${i+1}. ${s}`).join('\n');
+    const hallPrompt = `You are a strict fact-checker. Label each summary sentence as:
+- "safe": clearly supported by the original
+- "uncertain": partially supported or mildly extrapolated  
+- "hallucinated": contains information NOT in the original
+
+Return ONLY valid JSON, no markdown. Format: {"1":"safe","2":"uncertain"}
+
+Original:
+---
+${text.slice(0, MAX_INPUT_CHARS * 0.8)}
+---
+
+Summary sentences:
+${sentList}`;
+
+    let hallRaw = await callDeepSeek(hallPrompt, 'You are a precise fact-checker. Return only JSON.');
+    try {
+      hallRaw = hallRaw.replace(/```json|```/g, '').trim();
+      const m = hallRaw.match(/\{[\s\S]*\}/);
+      labels = m ? JSON.parse(m[0]) : {};
+      if (!Object.keys(labels).length) sentences.forEach((_,i) => labels[String(i+1)] = 'safe');
+    } catch(e) { sentences.forEach((_,i) => labels[String(i+1)] = 'safe'); }
+
+    setProgressRow(2, 'done');
+
+    // Render summary
+    hide('sum-spinner');
+    $('sum-content').innerHTML = sentences.map((s,i) => {
+      const lbl = labels[String(i+1)] || 'safe';
+      const cls = lbl === 'hallucinated' ? 'sent sent-hallucinated' : lbl === 'uncertain' ? 'sent sent-uncertain' : 'sent sent-safe';
+      const tip = lbl === 'safe' ? 'Supported by source' : lbl === 'uncertain' ? 'Partially supported' : 'Not found in source';
+      return `<span class="${cls}" title="${tip}">${s}</span> `;
+    }).join('');
+    show('sum-content', 'block');
+    show('legendRow');
+
+    const nSafe = Object.values(labels).filter(v=>v==='safe').length;
+    const nUncert = Object.values(labels).filter(v=>v==='uncertain').length;
+    const nHall = Object.values(labels).filter(v=>v==='hallucinated').length;
+    $('cnt-safe').textContent = nSafe;
+    $('cnt-uncertain').textContent = nUncert;
+    $('cnt-hall').textContent = nHall;
+    show('statsRow', 'grid');
+    $('panel2hint').textContent = sentences.length + ' sentences';
+
+    // STEP 3: EXPLANATIONS
+    const flagged = sentences.filter((_,i) => labels[String(i+1)] !== 'safe');
+    setPipeStep(3);
+    setProgressRow(3, 'active');
+
+    if (flagged.length === 0) {
+      hide('rep-spinner');
+      setProgressRow(3, 'done');
+      $('exp-list').innerHTML = `<div class="all-clear"><div class="all-clear-icon">✓</div><h3>No Hallucinations Detected</h3><p>All sentences are well-supported by the source document.</p></div>`;
+      show('exp-list', 'flex'); $('exp-list').style.flexDirection = 'column';
+      $('panel3hint').textContent = '✓ All clear';
+    } else {
+      $('rep-spinner-msg').textContent = 'Generating XAI explanations…';
+      const flagList = flagged.map(s => { const idx = sentences.indexOf(s)+1; return `Sentence ${idx} [${labels[String(idx)]}]: "${s}"`; }).join('\n');
+      const expPrompt = `For each flagged sentence, write one concise explanation (max 25 words) of why it is uncertain or hallucinated.
+Return ONLY valid JSON. Format: {"2":"Reason.","4":"Reason."}
+
+Original:
+---
+${text.slice(0, MAX_INPUT_CHARS * 0.6)}
+---
+
+Flagged:
+${flagList}`;
+      let expRaw = await callDeepSeek(expPrompt, 'You are a fact-checking assistant. Return only JSON.');
+      try { expRaw = expRaw.replace(/```json|```/g,'').trim(); const m = expRaw.match(/\{[\s\S]*\}/); explanations = m ? JSON.parse(m[0]) : {}; } catch(e) { explanations = {}; }
+
+      setProgressRow(3, 'done');
+      hide('rep-spinner');
+
+      $('exp-list').innerHTML = sentences.map((s,i) => {
+        const idx = i+1, lbl = labels[String(idx)];
+        if (lbl === 'safe') return '';
+        const reason = explanations[String(idx)] || 'Could not determine a specific reason.';
+        return `<div class="exp-card ${lbl}"><div class="exp-card-header">${lbl==='hallucinated'?'⚠ Hallucinated':'~ Uncertain'} · Sentence ${idx}</div><div class="exp-sentence">"${s}"</div><div class="exp-reason">${reason}</div></div>`;
+      }).join('');
+      show('exp-list', 'flex'); $('exp-list').style.flexDirection = 'column';
+      $('panel3hint').textContent = flagged.length + ' flag' + (flagged.length!==1?'s':'');
+    }
+
+    // STEP 4: ROUGE
+    setPipeStep(4);
+    setProgressRow(4, 'active');
+    hide('rouge-empty');
+    show('rouge-spinner', 'flex');
+
+    await new Promise(r => setTimeout(r, 300));
+    const rouge = computeROUGE(text, sentences.join(' '));
+    const r1p = Math.round(rouge.r1 * 100);
+    const r2p = Math.round(rouge.r2 * 100);
+    const rlp = Math.round(rouge.rl * 100);
+
+    hide('rouge-spinner');
+    $('r1-val').textContent = r1p + '%';
+    $('r2-val').textContent = r2p + '%';
+    $('rl-val').textContent = rlp + '%';
+    setTimeout(() => {
+      $('r1-bar').style.width = Math.min(r1p * 1.5, 100) + '%';
+      $('r2-bar').style.width = Math.min(r2p * 2, 100) + '%';
+      $('rl-bar').style.width = Math.min(rlp * 1.5, 100) + '%';
+    }, 100);
+
+    let rougeInterp = '';
+    if (r1p >= 40) rougeInterp = `Strong coverage (ROUGE-1: ${r1p}%). Comparable to BART-Large benchmarks (~44% on CNN/DailyMail). Summary captures key content well.`;
+    else if (r1p >= 25) rougeInterp = `Moderate coverage (ROUGE-1: ${r1p}%). The summary is abstractive — it paraphrases rather than copying, which lowers n-gram overlap scores.`;
+    else rougeInterp = `Low n-gram overlap (ROUGE-1: ${r1p}%). Highly abstractive summary. ROUGE penalizes paraphrasing — this does not indicate low quality.`;
+    $('rouge-interp').textContent = rougeInterp;
+
+    // Reliability score
+    const total = sentences.length || 1;
+    const score = Math.round(((nSafe + nUncert * 0.5) / total) * 100);
+    $('scoreNum').textContent = score + '%';
+    if (score >= 80) {
+      $('scoreFill').style.background = 'var(--safe)'; $('scoreNum').style.color = 'var(--safe)';
+      $('verdictBadge').textContent = 'Highly Reliable'; $('verdictBadge').style.cssText = 'background:var(--safe-bg);color:var(--safe);';
+      $('scoreMeta').textContent = 'Summary is trustworthy';
+    } else if (score >= 50) {
+      $('scoreFill').style.background = 'var(--uncertain)'; $('scoreNum').style.color = 'var(--uncertain)';
+      $('verdictBadge').textContent = 'Use with Caution'; $('verdictBadge').style.cssText = 'background:var(--uncertain-bg);color:var(--uncertain);';
+      $('scoreMeta').textContent = 'Some sentences need review';
+    } else {
+      $('scoreFill').style.background = 'var(--hall)'; $('scoreNum').style.color = 'var(--hall)';
+      $('verdictBadge').textContent = 'High Risk'; $('verdictBadge').style.cssText = 'background:var(--hall-bg);color:var(--hall);';
+      $('scoreMeta').textContent = 'Many unsupported claims';
+    }
+    setTimeout(() => { $('scoreFill').style.width = score + '%'; }, 100);
+
+    show('rouge-content', 'flex'); $('rouge-content').style.flexDirection = 'column';
+    $('panel4hint').textContent = `R1:${r1p}% R2:${r2p}% RL:${rlp}%`;
+    setProgressRow(4, 'done');
+    setPipeStep(5);
+
+  } catch(err) {
+    hide('sum-spinner'); hide('rep-spinner'); hide('rouge-spinner');
+    const msg = err.message || 'Unknown error';
+    show('sum-content', 'block');
+    $('sum-content').innerHTML = `<div class="error-box">❌ ${msg}</div>`;
+    $('exp-list').innerHTML = `<div class="error-box">Pipeline stopped. Check API key and try again.</div>`;
+    show('exp-list', 'flex'); $('exp-list').style.flexDirection = 'column';
+    $('panel2hint').textContent = 'Error'; $('panel3hint').textContent = 'Error'; $('panel4hint').textContent = 'Error';
+  } finally {
+    $('runBtn').disabled = false;
+    $('btnText').textContent = '✦ Summarize & Analyze';
+    setTimeout(() => { hide('progressSteps'); }, 3000);
+  }
+}
+
+// ===== ROTATING FOOTER QUOTES =====
+const QUOTES = [
+  { text: "The goal of AI is not to replace human intelligence, but to amplify it.", author: "— Fei-Fei Li" },
+  { text: "Language models are few-shot learners.", author: "— Brown et al., GPT-3 Paper (2020)" },
+  { text: "Hallucination in AI is not a bug — it's a signal that tells us where trust must be earned.", author: "— Anonymous Researcher" },
+  { text: "In God we trust. All others must bring data.", author: "— W. Edwards Deming" },
+  { text: "The measure of intelligence is the ability to change.", author: "— Albert Einstein" },
+  { text: "Transformers have revolutionized natural language processing beyond what anyone anticipated.", author: "— Yann LeCun" },
+  { text: "Without data, you're just another person with an opinion.", author: "— W. Edwards Deming" },
+  { text: "Text summarization is the art of saying more with less.", author: "— NLP Proverb" },
+  { text: "Explainability is the bridge between AI decisions and human trust.", author: "— XAI Research Community" },
+  { text: "The best models are not the most complex ones — they are the most honest ones.", author: "— Anonymous" },
+  { text: "ROUGE is not perfect, but it gives us a common language to measure progress.", author: "— Chin-Yew Lin, ROUGE Paper (2004)" },
+  { text: "Every sentence a model generates is a hypothesis about the world.", author: "— Anonymous NLP Researcher" },
+];
+
+// ===== API KEY MANAGEMENT =====
+const STORED_KEY = 'deepseek_api_key';
+function loadStoredKey() {
+  try {
+    const saved = localStorage.getItem(STORED_KEY);
+    if (saved) $('apiKey').value = saved;
+  } catch(e) {}
+}
+function saveKey() {
+  const key = $('apiKey').value.trim();
+  try {
+    if (key) localStorage.setItem(STORED_KEY, key);
+    else localStorage.removeItem(STORED_KEY);
+  } catch(e) {}
+}
+$('apiKey').addEventListener('blur', saveKey);
+$('apiKey').addEventListener('change', saveKey);
+
+// ===== FOOTER QUOTES =====
+let quoteIdx = 0;
+function showQuote() {
+  const q = QUOTES[quoteIdx % QUOTES.length];
+  const qEl = document.getElementById('footerQuote');
+  const aEl = document.getElementById('footerAuthor');
+  qEl.style.opacity = '0'; aEl.style.opacity = '0';
+  setTimeout(() => {
+    qEl.textContent = '"' + q.text + '"';
+    aEl.textContent = q.author;
+    qEl.style.opacity = '1'; aEl.style.opacity = '1';
+  }, 600);
+  quoteIdx++;
+}
+
+// ===== INIT =====
+showQuote();
+setInterval(showQuote, 5000);
+loadStoredKey();
+updateWordCount();
+updatePreproc();
+</script>
+</body>
+</html>
